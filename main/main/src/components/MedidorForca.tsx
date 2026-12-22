@@ -19,7 +19,8 @@ const MedidorForca = ({ nivel, bits, desativado, detalhes = true }: Props) => (
             flex: 1,
             height: 4,
             borderRadius: '2px',
-            bgcolor: i < nivel && !desativado ? n.cor : 'grey.300',
+            // As barras preenchidas usam a cor do nível atual (Forte = todas verdes).
+            bgcolor: i < nivel && !desativado ? NIVEIS[nivel - 1].cor : 'grey.300',
           }}
         />
       ))}

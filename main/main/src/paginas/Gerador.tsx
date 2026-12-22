@@ -6,7 +6,6 @@ import {
   Chip,
   Divider,
   Grid,
-  IconButton,
   MenuItem,
   Stack,
   TextField,
@@ -116,8 +115,170 @@ const Gerador = ({ ativo }: { ativo: boolean }) => {
         Crie uma senha forte. Ela é gerada no seu navegador e não é enviada a lugar nenhum.
       </Typography>
 
-      <Stack spacing={3}>
-        <Card>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 3,
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          gridTemplateAreas: '"senha" "opcoes" "historico"',
+          // A partir de ~1000px: opções à esquerda, senha à direita.
+          '@media (min-width: 1000px)': {
+            gridTemplateColumns: 'minmax(0, 1fr) 400px',
+            gridTemplateAreas: '"opcoes senha" "historico historico"',
+          },
+        }}
+      >
+        <Card
+          sx={{
+            gridArea: 'senha',
+            alignSelf: 'start',
+            // Fixa no topo ao rolar (logo abaixo da barra do topo de 56 px) em telas largas.
+            '@media (min-width: 1000px)': {
+              position: 'sticky',
+              top: 72,
+              maxHeight: 'calc(100vh - 88px)',
+              overflowY: 'auto',
+            },
+          }}
+        >
+          <TituloCard>{varias ? 'Suas senhas' : 'Sua senha'}</TituloCard>
+
+          {varias ? (
+            <Stack spacing={1}>
+              {resultado.senhas.map((s, i) => (
+                <LinhaSenha
+                  key={i}
+                  texto={s}
+                  mostrar={mostrar}
+                  colorir={colorir}
+                  copiado={copiado === `linha-${i}`}
+                  onCopiar={() => copiar(s, `linha-${i}`)}
+                />
+              ))}
+            </Stack>
+          ) : (
+            <>
+              <Typography variant="subtitle1" id="rotulo-senha" mb={1}>
+                {est.tipo === 'frase'
+                  ? 'Frase-senha gerada'
+                  : est.tipo === 'pin'
+                    ? 'PIN gerado'
+                    : 'Senha gerada'}
+              </Typography>
+              <LinhaSenha
+                grande
+                rotuloId="rotulo-senha"
+                texto={unica}
+                mostrar={mostrar}
+                colorir={colorir}
+                erro={!!erro}
+                semCopiar
+                copiado={copiado === 'principal'}
+                onCopiar={() => copiar(unica, 'principal')}
+              />
+            </>
+          )}
+          <Typography
+            variant="caption"
+            color={erro || falhou ? 'error' : 'text.secondary'}
+            display="block"
+            mt={0.5}
+            role={erro || falhou ? 'alert' : undefined}
+          >
+            {erro ?? (falhou ? AVISO_FALHA_COPIA : 'Clique em Copiar para usar onde precisar.')}
+          </Typography>
+
+          <Box mt={2}>
+            <MedidorForca nivel={nivel} bits={analise.bits} desativado={!!erro} />
+            {est.tipo === 'pin' && !erro && (
+              <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
+                Todo PIN é fraco contra ataque offline. Ele protege bem só quando o site limita as
+                tentativas.
+              </Typography>
+            )}
+          </Box>
+
+          <Grid container mt={2}>
+            <Grid item xs={12}>
+              <CaixaOpcao
+                marcada={mostrar}
+                onChange={() => setMostrar((v) => !v)}
+                rotulo="Mostrar senha"
+                exemplo="desmarque se houver gente olhando"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <CaixaOpcao
+                marcada={colorir}
+                onChange={() => setColorir((v) => !v)}
+                rotulo="Colorir caracteres"
+                exemplo="números e símbolos em cores"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <CaixaOpcao
+                marcada={limpar}
+                onChange={() => setLimpar((v) => !v)}
+                rotulo="Limpar área de transferência"
+                exemplo="30 s depois de copiar"
+              />
+            </Grid>
+          </Grid>
+
+          <Stack direction="row" flexWrap="wrap" gap={2} mt={3}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => gerar(true)}
+              disabled={!!analise.erro}
+              startIcon={<RefreshCw size={20} strokeWidth={1.75} />}
+            >
+              Gerar senha
+              <Chip
+                label="Ctrl+G"
+                size="small"
+                variant="outlined"
+                sx={{ ml: 1, color: 'inherit', borderColor: 'currentColor' }}
+              />
+            </Button>
+            <Button
+              variant="contained"
+              color="inherit"
+              onClick={() => copiar(resultado.senhas.join('\n'), 'todas')}
+              disabled={resultado.senhas.length === 0}
+              startIcon={
+                copiado === 'todas' ? (
+                  <Check size={20} strokeWidth={1.75} />
+                ) : (
+                  <Copy size={20} strokeWidth={1.75} />
+                )
+              }
+            >
+              {copiado === 'todas' ? 'Copiado' : varias ? 'Copiar todas' : 'Copiar'}
+            </Button>
+            <Button
+              variant="contained"
+              color="inherit"
+              onClick={() => baixarSenhas(resultado.senhas)}
+              disabled={resultado.senhas.length === 0}
+              startIcon={<Download size={20} strokeWidth={1.75} />}
+            >
+              Baixar .txt
+            </Button>
+          </Stack>
+          <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+            O arquivo .txt fica sem proteção no seu aparelho. Apague depois de usar.
+          </Typography>
+
+          {!varias && unica && !erro && (
+            <>
+              <Divider sx={{ my: 3 }} />
+              <VerificarVazamento senha={unica} />
+            </>
+          )}
+        </Card>
+
+        <Card sx={{ gridArea: 'opcoes' }}>
           <TituloCard>Opções</TituloCard>
 
           <Typography variant="subtitle1">Predefinições</Typography>
@@ -213,161 +374,12 @@ const Gerador = ({ ativo }: { ativo: boolean }) => {
           </Grid>
         </Card>
 
-        <Card>
-          <TituloCard>{varias ? 'Suas senhas' : 'Sua senha'}</TituloCard>
-
-          {varias ? (
-            <Stack spacing={1}>
-              {resultado.senhas.map((s, i) => (
-                <LinhaSenha
-                  key={i}
-                  texto={s}
-                  mostrar={mostrar}
-                  colorir={colorir}
-                  copiado={copiado === `linha-${i}`}
-                  onCopiar={() => copiar(s, `linha-${i}`)}
-                />
-              ))}
-            </Stack>
-          ) : (
-            <>
-              <Typography variant="subtitle1" id="rotulo-senha" mb={1}>
-                {est.tipo === 'frase'
-                  ? 'Frase-senha gerada'
-                  : est.tipo === 'pin'
-                    ? 'PIN gerado'
-                    : 'Senha gerada'}
-              </Typography>
-              <LinhaSenha
-                grande
-                rotuloId="rotulo-senha"
-                texto={unica}
-                mostrar={mostrar}
-                colorir={colorir}
-                erro={!!erro}
-                copiado={copiado === 'principal'}
-                onCopiar={() => copiar(unica, 'principal')}
-                extra={
-                  <Tooltip title="Gerar outra senha">
-                    <span>
-                      <IconButton
-                        aria-label="Gerar outra senha"
-                        onClick={() => gerar(true)}
-                        disabled={!!erro}
-                      >
-                        <RefreshCw size={20} strokeWidth={1.75} />
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-                }
-              />
-            </>
-          )}
-          <Typography
-            variant="caption"
-            color={erro || falhou ? 'error' : 'text.secondary'}
-            display="block"
-            mt={0.5}
-            role={erro || falhou ? 'alert' : undefined}
-          >
-            {erro ?? (falhou ? AVISO_FALHA_COPIA : 'Clique em Copiar para usar onde precisar.')}
-          </Typography>
-
-          <Box mt={2}>
-            <MedidorForca nivel={nivel} bits={analise.bits} desativado={!!erro} />
-            {est.tipo === 'pin' && !erro && (
-              <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                Todo PIN é fraco contra ataque offline. Ele protege bem só quando o site limita as
-                tentativas.
-              </Typography>
-            )}
-          </Box>
-
-          <Grid container mt={2}>
-            <Grid item xs={12} sm={4}>
-              <CaixaOpcao
-                marcada={mostrar}
-                onChange={() => setMostrar((v) => !v)}
-                rotulo="Mostrar senha"
-                exemplo="desmarque se houver gente olhando"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <CaixaOpcao
-                marcada={colorir}
-                onChange={() => setColorir((v) => !v)}
-                rotulo="Colorir caracteres"
-                exemplo="números e símbolos em cores"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <CaixaOpcao
-                marcada={limpar}
-                onChange={() => setLimpar((v) => !v)}
-                rotulo="Limpar área de transferência"
-                exemplo="30 s depois de copiar"
-              />
-            </Grid>
-          </Grid>
-
-          <Stack direction="row" flexWrap="wrap" gap={2} mt={3}>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => gerar(true)}
-              disabled={!!analise.erro}
-              startIcon={<RefreshCw size={20} strokeWidth={1.75} />}
-            >
-              Gerar senha
-              <Chip
-                label="Ctrl+G"
-                size="small"
-                variant="outlined"
-                sx={{ ml: 1, color: 'inherit', borderColor: 'currentColor' }}
-              />
-            </Button>
-            <Button
-              variant="contained"
-              color="inherit"
-              onClick={() => copiar(resultado.senhas.join('\n'), 'todas')}
-              disabled={resultado.senhas.length === 0}
-              startIcon={
-                copiado === 'todas' ? (
-                  <Check size={20} strokeWidth={1.75} />
-                ) : (
-                  <Copy size={20} strokeWidth={1.75} />
-                )
-              }
-            >
-              {copiado === 'todas' ? 'Copiado' : varias ? 'Copiar todas' : 'Copiar'}
-            </Button>
-            <Button
-              variant="contained"
-              color="inherit"
-              onClick={() => baixarSenhas(resultado.senhas)}
-              disabled={resultado.senhas.length === 0}
-              startIcon={<Download size={20} strokeWidth={1.75} />}
-            >
-              Baixar .txt
-            </Button>
-          </Stack>
-          <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-            O arquivo .txt fica sem proteção no seu aparelho. Apague depois de usar.
-          </Typography>
-
-          {!varias && unica && !erro && (
-            <>
-              <Divider sx={{ my: 3 }} />
-              <VerificarVazamento senha={unica} />
-            </>
-          )}
-        </Card>
-
         {historico.length > 0 && (
-          <Card>
+          <Card sx={{ gridArea: 'historico' }}>
             <TituloCard>Histórico</TituloCard>
             <Typography variant="body2" color="text.secondary" mb={2}>
-              Senhas que você substituiu nesta visita. Ficam só na memória e somem ao fechar a página.
+              Senhas que você substituiu nesta visita. Ficam só na memória e somem ao fechar a
+              página.
             </Typography>
             <Stack spacing={1}>
               {historico.map((h) => (
@@ -401,7 +413,7 @@ const Gerador = ({ ativo }: { ativo: boolean }) => {
             </Stack>
           </Card>
         )}
-      </Stack>
+      </Box>
     </Box>
   );
 };

@@ -12,6 +12,7 @@ interface Props {
   erro?: boolean;
   rotuloId?: string;
   extra?: ReactNode;
+  semCopiar?: boolean;
 }
 
 // Mostra o texto com letras, números e símbolos em cores diferentes (ou oculto) e um botão de copiar.
@@ -21,7 +22,7 @@ const corDe = (c: string) => {
   return 'inherit';
 };
 
-const LinhaSenha = ({ texto, mostrar, colorir, copiado, onCopiar, grande, erro, rotuloId, extra }: Props) => (
+const LinhaSenha = ({ texto, mostrar, colorir, copiado, onCopiar, grande, erro, rotuloId, extra, semCopiar }: Props) => (
   <Stack direction="row" spacing={1} alignItems="center">
     <Box
       role="textbox"
@@ -57,13 +58,15 @@ const LinhaSenha = ({ texto, mostrar, colorir, copiado, onCopiar, grande, erro, 
           : texto}
     </Box>
     {extra}
-    <Tooltip title={copiado ? 'Copiado' : 'Copiar'}>
-      <span>
-        <IconButton aria-label="Copiar" onClick={onCopiar} disabled={!texto}>
-          {copiado ? <Check size={20} strokeWidth={1.75} /> : <Copy size={20} strokeWidth={1.75} />}
-        </IconButton>
-      </span>
-    </Tooltip>
+    {!semCopiar && (
+      <Tooltip title={copiado ? 'Copiado' : 'Copiar'}>
+        <span>
+          <IconButton aria-label="Copiar" onClick={onCopiar} disabled={!texto}>
+            {copiado ? <Check size={20} strokeWidth={1.75} /> : <Copy size={20} strokeWidth={1.75} />}
+          </IconButton>
+        </span>
+      </Tooltip>
+    )}
   </Stack>
 );
 
